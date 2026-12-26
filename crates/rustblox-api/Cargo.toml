@@ -1,0 +1,12 @@
+[package]
+name = "rustblox-api"
+description = "Client for Roblox's public Web API and Open Cloud, with a dependency-free JSON parser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+rustblox-core.workspace = true

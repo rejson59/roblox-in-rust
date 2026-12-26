@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rustblox-codec",
+    "crates/rustblox-core",
+    "crates/rustblox-rbx",
+    "crates/rustblox-render",
+    "crates/rustblox-api",
+    "crates/rustblox-cli",
+    "crates/rustblox-client",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.72"
+license = "MIT"
+authors = ["RustBlox contributors"]
+repository = "https://github.com/rejson59/RustBlox"
+homepage = "https://github.com/rejson59/RustBlox"
+
+[workspace.dependencies]
+rustblox-core = { path = "crates/rustblox-core", version = "0.2.0" }
+rustblox-codec = { path = "crates/rustblox-codec", version = "0.2.0" }
+rustblox-rbx = { path = "crates/rustblox-rbx", version = "0.2.0" }
+rustblox-render = { path = "crates/rustblox-render", version = "0.2.0" }
+rustblox-api = { path = "crates/rustblox-api", version = "0.2.0" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+opt-level = 1

@@ -1,0 +1,7 @@
+/target
+**/*.rs.bk
+*.pdb
+.DS_Store
+/tools/__pycache__/
+/tools/out/
+*.rbxl.bak

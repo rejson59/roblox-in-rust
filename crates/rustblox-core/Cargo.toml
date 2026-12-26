@@ -1,0 +1,11 @@
+[package]
+name = "rustblox-core"
+description = "Roblox data types (Vector3, CFrame, Color3, ...) and the instance tree, in plain Rust"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
