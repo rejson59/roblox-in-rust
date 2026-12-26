@@ -9,7 +9,8 @@
 //!   `CFrame.Angles` / `CFrame.fromEulerAnglesXYZ` conventions;
 //! * [`Color3`], [`BrickColor`] – colours, including the BrickColor palette lookup;
 //! * [`Value`] – a loosely typed property value, the way a `.rbxlx`/`.rbxl` file stores one;
-//! * [`Instance`] – the scene tree (`Workspace`, `Part`, `Script`, ...);
+//! * [`Instance`] – the scene tree (`Workspace`, `Part`, `Script`, ...), and [`PartType`],
+//!   the `shape` of a brick (`Block`, `Ball`, `Cylinder`, `Wedge`, `CornerWedge`);
 //! * [`Camera`] – a pinhole camera used by the software renderer;
 //! * [`Aabb`] – an axis-aligned bounding box, used for framing the camera.
 //!
@@ -23,6 +24,7 @@ pub mod color;
 pub mod error;
 pub mod instance;
 pub mod math;
+pub mod part_type;
 pub mod value;
 pub mod vector;
 
@@ -33,6 +35,7 @@ pub use color::{BrickColor, Color3};
 pub use error::{Error, Result};
 pub use instance::Instance;
 pub use math::Matrix3;
+pub use part_type::PartType;
 pub use value::Value;
 pub use vector::{Vector2, Vector3};
 

@@ -1,7 +1,7 @@
 //! Wavefront OBJ export, so a rendered place can be opened in Blender instead of a PNG.
 //!
-//! Each triangle becomes three vertices plus a face; vertices are not welded, which keeps the
-//! writer trivial and the file still loads everywhere.
+//! Each triangle becomes three vertices, three texture coordinates and a face; nothing is
+//! welded, which keeps the writer trivial and the file still loads everywhere.
 
 use crate::scene::Scene;
 
@@ -24,11 +24,21 @@ pub fn export_obj(scene: &Scene) -> String {
             output.push_str(&format!("v {} {} {}\n", vertex.x, vertex.y, vertex.z));
         }
     }
+    for face in &scene.faces {
+        for uv in &face.uv {
+            output.push_str(&format!("vt {} {}\n", uv[0], uv[1]));
+        }
+    }
     for (index, face) in scene.faces.iter().enumerate() {
         let (r, g, b) = face.color.to_rgb_u8();
         output.push_str(&format!("# face {} colour {:02X}{:02X}{:02X}\n", index, r, g, b));
         let base = index * 3 + 1;
-        output.push_str(&format!("f {} {} {}\n", base, base + 1, base + 2));
+        output.push_str(&format!(
+            "f {0}/{0} {1}/{1} {2}/{2}\n",
+            base,
+            base + 1,
+            base + 2
+        ));
     }
     output
 }
@@ -63,6 +73,16 @@ mod tests {
         let scene = scene_with_one_cube();
         let obj = export_obj(&scene);
         let first_face = obj.lines().find(|line| line.starts_with("f ")).unwrap();
-        assert_eq!(first_face, "f 1 2 3");
+        assert_eq!(first_face, "f 1/1 2/2 3/3");
+    }
+
+    #[test]
+    fn texture_coordinates_are_written_for_every_corner() {
+        let scene = scene_with_one_cube();
+        let obj = export_obj(&scene);
+        let coordinates = obj.lines().filter(|line| line.starts_with("vt ")).count();
+        assert_eq!(coordinates, scene.faces.len() * 3);
+        // A 2x2x2 block spans one tile per stud, so its coordinates run from -1 to 1.
+        assert!(obj.lines().any(|line| line.starts_with("vt -1 ")));
     }
 }

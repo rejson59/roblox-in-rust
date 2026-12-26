@@ -7,6 +7,7 @@
 //! rustblox tree    examples/baseplate.rbxlx --depth 2
 //! rustblox props   examples/baseplate.rbxlx Workspace/Baseplate
 //! rustblox render  examples/baseplate.rbxlx --out baseplate.png --width 1600 --height 900
+//! rustblox render  examples/showcase.rbxlx --ansi --columns 100
 //! rustblox obj     examples/baseplate.rbxlx --out baseplate.obj
 //! rustblox convert examples/baseplate.rbxlx --out baseplate.rbxl
 //! rustblox api     whoami --cookie "$ROBLOSECURITY"
@@ -16,9 +17,11 @@ mod args;
 
 use args::Args;
 use rustblox_api::{Client, Json};
-use rustblox_core::{Aabb, Camera, Error, Instance, Result, Vector3};
+use rustblox_core::{Aabb, Camera, Color3, Error, Instance, Result, Vector3};
 use rustblox_rbx::Format;
-use rustblox_render::{export_obj, render_to_png, RenderOptions, Scene};
+use rustblox_render::{
+    export_obj, render, render_to_png, to_halfblocks, RenderOptions, Scene, Texture,
+};
 use std::collections::BTreeMap;
 
 const HELP: &str = "\
@@ -31,6 +34,7 @@ Place files
   tree <file> [--depth N]        print the instance tree
   props <file> <path>            print one instance's properties
   render <file> --out <png>      render the place to an image
+  render <file> --ansi           render the place straight into the terminal
   obj <file> --out <obj>         export the geometry as Wavefront OBJ
   convert <file> --out <file>    rewrite a place as XML or binary
   colors                         list the BrickColor palette RustBlox knows
@@ -42,6 +46,10 @@ Render flags
   --distance 200                 orbit distance (default: fit the whole place)
   --camera x,y,z --look x,y,z    explicit camera position and target
   --no-shading                   flat colours, no directional light
+  --texture <png>                multiply a texture into every part
+  --checker                      built-in checkerboard texture, no file needed
+  --studs-per-tile 1             how many studs one texture tile spans
+  --columns 100                  width of --ansi output, in characters
 
 Roblox APIs
   api whoami --cookie <value>    the account a .ROBLOSECURITY cookie belongs to
@@ -60,11 +68,12 @@ Global flags
 
 Examples
   cargo run -p rustblox-cli -- render examples/baseplate.rbxlx --out shot.png
+  cargo run -p rustblox-cli -- render examples/showcase.rbxlx --ansi --columns 100
   cargo run -p rustblox-cli -- api whoami --cookie \"$ROBLOSECURITY\"
 ";
 
 /// Flags that never take a value.
-const SWITCHES: &[&str] = &["no-shading", "help", "version", "json"];
+const SWITCHES: &[&str] = &["no-shading", "help", "version", "json", "ansi", "checker"];
 
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -158,6 +167,14 @@ fn command_info(args: &Args) -> Result<()> {
         scene.skipped_count,
         scene.triangle_count()
     );
+    if !scene.shape_counts.is_empty() {
+        let shapes: Vec<String> = scene
+            .shape_counts
+            .iter()
+            .map(|(shape, count)| format!("{} {}", shape, count))
+            .collect();
+        println!("{:<11}{}", "shapes", shapes.join(", "));
+    }
     if !scene.bounds.is_empty() {
         println!(
             "{:<11}({}) .. ({})",
@@ -229,18 +246,43 @@ fn command_props(args: &Args) -> Result<()> {
 
 fn command_render(args: &Args) -> Result<()> {
     let path = args.require_at(1, "a place file")?;
-    let output = args.require("out")?;
-    let width = args.integer("width")?.unwrap_or(1280).clamp(16, 8192);
-    let height = args.integer("height")?.unwrap_or(720).clamp(16, 8192);
+    let terminal = args.has("ansi");
+    if !terminal && args.flag("out").is_none() {
+        return Err(Error::new(
+            "render needs --out <file.png>, or --ansi to draw into the terminal",
+        ));
+    }
+    let default_width = if terminal { 480 } else { 1280 };
+    let default_height = if terminal { 240 } else { 720 };
+    let width = args.integer("width")?.unwrap_or(default_width).clamp(16, 8192);
+    let height = args.integer("height")?.unwrap_or(default_height).clamp(16, 8192);
     let fov = args.number("fov")?.unwrap_or(70.0).clamp(5.0, 170.0);
     let yaw = args.number("yaw")?.unwrap_or(45.0);
     let pitch = args.number("pitch")?.unwrap_or(30.0);
 
+    let studs_per_tile = args
+        .number("studs-per-tile")?
+        .unwrap_or(rustblox_render::scene::DEFAULT_STUDS_PER_TILE)
+        .clamp(0.01, 4096.0);
     let tree = load_place(path)?;
-    let scene = Scene::from_instance(&tree);
+    let scene = Scene::from_instance_with(&tree, studs_per_tile);
     if scene.is_empty() {
         eprintln!("warning: the place has no drawable parts; writing the sky gradient");
     }
+
+    let texture = match (args.flag("texture"), args.has("checker")) {
+        (Some(texture_path), _) => {
+            let bytes = std::fs::read(texture_path)?;
+            Some(Texture::decode_png(&bytes)?)
+        }
+        (None, true) => Some(Texture::checker(
+            64,
+            8,
+            Color3::from_rgb(235, 235, 235),
+            Color3::from_rgb(120, 124, 130),
+        )),
+        (None, false) => None,
+    };
 
     let aspect = width as f32 / height as f32;
     let camera = match (args.flag("camera"), args.flag("look")) {
@@ -272,10 +314,27 @@ fn command_render(args: &Args) -> Result<()> {
         width,
         height,
         shading: !args.has("no-shading"),
+        texture,
         ..RenderOptions::default()
     };
 
     let started = std::time::Instant::now();
+    if terminal {
+        let columns = args.integer("columns")?.unwrap_or(100).clamp(8, 400);
+        let image = render(&scene, &options);
+        print!("{}", to_halfblocks(&image, columns));
+        println!(
+            "{}x{}, {} triangles from {} parts, {} ms",
+            width,
+            height,
+            scene.triangle_count(),
+            scene.part_count,
+            started.elapsed().as_millis()
+        );
+        return Ok(());
+    }
+
+    let output = args.require("out")?;
     let png = render_to_png(&scene, &options)?;
     std::fs::write(output, &png)?;
     println!(

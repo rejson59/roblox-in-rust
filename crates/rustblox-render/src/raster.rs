@@ -5,8 +5,12 @@
 //! barycentric coordinates are all inside the triangle and whose interpolated depth is nearer
 //! than what was drawn there before. No back-face culling, so a mis-wound triangle cannot
 //! punch a hole in a part; lighting is a single directional lambert term plus ambient.
+//!
+//! Texture coordinates are interpolated the same way as depth and, when a
+//! [`Texture`](crate::Texture) is supplied, multiplied into the shaded albedo per pixel.
 
 use crate::scene::Scene;
+use crate::texture::Texture;
 use rustblox_core::{Camera, Color3, Vector3};
 
 /// Everything the renderer needs besides the scene itself.
@@ -26,6 +30,12 @@ pub struct RenderOptions {
     pub sky_bottom: Color3,
     /// How much light reaches surfaces facing away from the light, in `0.0..=1.0`.
     pub ambient: f32,
+    /// An optional texture, multiplied into every part's colour.
+    ///
+    /// A place's own `Texture`/`Decal` instances name their image by asset id and the bytes
+    /// live on Roblox's CDN; supply the image here and the geometry's coordinates will line up
+    /// with it.
+    pub texture: Option<Texture>,
 }
 
 impl Default for RenderOptions {
@@ -38,6 +48,7 @@ impl Default for RenderOptions {
             sky_top: Color3::from_rgb(32, 52, 78),
             sky_bottom: Color3::from_rgb(176, 200, 214),
             ambient: 0.32,
+            texture: None,
         }
     }
 }
@@ -112,6 +123,7 @@ pub fn render(scene: &Scene, options: &RenderOptions) -> Image {
     let half_height = height as f32 * 0.5;
     let light = LIGHT_DIRECTION.unit();
     let ambient = options.ambient.clamp(0.0, 1.0);
+    let texture = options.texture.as_ref();
 
     for face in &scene.faces {
         let color = if options.shading {
@@ -148,7 +160,7 @@ pub fn render(scene: &Scene, options: &RenderOptions) -> Image {
             if !valid {
                 continue;
             }
-            rasterize_triangle(&mut image, &mut depth_buffer, screen, color);
+            rasterize_triangle(&mut image, &mut depth_buffer, screen, color, face.uv, texture);
         }
     }
 
@@ -188,7 +200,14 @@ pub fn clip_near(vertices: [Vector3; 3], z_near: f32) -> Vec<[Vector3; 3]> {
 /// Screen-space vertex: `(x, y, depth)`.
 type ScreenPoint = (f32, f32, f32);
 
-fn rasterize_triangle(image: &mut Image, depth_buffer: &mut [f32], points: [ScreenPoint; 3], color: Color3) {
+fn rasterize_triangle(
+    image: &mut Image,
+    depth_buffer: &mut [f32],
+    points: [ScreenPoint; 3],
+    color: Color3,
+    uv: [[f32; 2]; 3],
+    texture: Option<&Texture>,
+) {
     let (x0, y0, d0) = points[0];
     let (x1, y1, d1) = points[1];
     let (x2, y2, d2) = points[2];
@@ -229,12 +248,29 @@ fn rasterize_triangle(image: &mut Image, depth_buffer: &mut [f32], points: [Scre
             }
             depth_buffer[index] = depth;
             let offset = index * 4;
-            image.pixels[offset] = r;
-            image.pixels[offset + 1] = g;
-            image.pixels[offset + 2] = b;
+            match texture {
+                Some(texture) => {
+                    let u = w0 * uv[0][0] + w1 * uv[1][0] + w2 * uv[2][0];
+                    let v = w0 * uv[0][1] + w1 * uv[1][1] + w2 * uv[2][1];
+                    let (tr, tg, tb) = texture.sample(u, v).clamp().to_rgb_u8();
+                    image.pixels[offset] = mul_channel(r, tr);
+                    image.pixels[offset + 1] = mul_channel(g, tg);
+                    image.pixels[offset + 2] = mul_channel(b, tb);
+                }
+                None => {
+                    image.pixels[offset] = r;
+                    image.pixels[offset + 1] = g;
+                    image.pixels[offset + 2] = b;
+                }
+            }
             image.pixels[offset + 3] = 255;
         }
     }
+}
+
+/// Multiplies two 8-bit channels without leaving `u8`.
+fn mul_channel(base: u8, texture: u8) -> u8 {
+    ((u16::from(base) * u16::from(texture) + 127) / 255) as u8
 }
 
 #[cfg(test)]
@@ -324,6 +360,41 @@ mod tests {
             Vector3::new(0.0, 1.0, -7.0),
         ];
         assert!(clip_near(view, 0.1).is_empty());
+    }
+
+    #[test]
+    fn a_texture_varies_the_colour_inside_one_face() {
+        let mut scene = Scene::default();
+        scene.faces = crate::scene::box_faces(
+            CFrame::from_position(Vector3::ZERO),
+            Vector3::splat(4.0),
+            Color3::from_rgb(255, 255, 255),
+        );
+        let flat = render(&scene, &options(64, 64));
+        let mut options = options(64, 64);
+        options.texture = Some(crate::Texture::checker(
+            32,
+            4,
+            Color3::from_rgb(255, 255, 255),
+            Color3::from_rgb(0, 0, 0),
+        ));
+        let textured = render(&scene, &options);
+
+        let mut bright = 0;
+        let mut dark = 0;
+        for y in 20..44 {
+            for x in 20..44 {
+                let (r, _, _) = textured.pixel(x, y);
+                let (flat_r, _, _) = flat.pixel(x, y);
+                assert!(r <= flat_r, "a texture can only darken a part");
+                if r > 180 {
+                    bright += 1;
+                } else if r < 60 {
+                    dark += 1;
+                }
+            }
+        }
+        assert!(bright > 0 && dark > 0, "expected both checker cells, bright={}, dark={}", bright, dark);
     }
 
     #[test]

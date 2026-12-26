@@ -7,12 +7,15 @@
 //! It does not try to look like Roblox's renderer — no lighting engine, no shadows, no
 //! meshes — but it does answer the question "what is in this place?" without Roblox Studio:
 //!
-//! 1. [`Scene::from_instance`] walks the tree, turns every `BasePart` into a box of triangles
-//!    and records the colours and the bounding box;
+//! 1. [`Scene::from_instance`] walks the tree, tessellates every `BasePart` according to its
+//!    `shape` (block, ball, cylinder, wedge, corner wedge — see [`shapes`]) and records the
+//!    colours, texture coordinates and the bounding box;
 //! 2. [`render`] projects those triangles through a [`Camera`](rustblox_core::Camera), clips
 //!    them against the near plane, rasterises them with a z-buffer and flat shading;
 //! 3. [`render_to_png`] encodes the result with the dependency-free PNG encoder;
-//! 4. [`export_obj`] writes the same geometry as Wavefront OBJ for Blender.
+//! 4. [`to_halfblocks`] turns the same image into coloured terminal text, for a client that
+//!    has no window;
+//! 5. [`export_obj`] writes the same geometry as Wavefront OBJ for Blender.
 //!
 //! ```
 //! use rustblox_core::{CFrame, Color3, Instance, Vector3};
@@ -40,13 +43,18 @@
 //! # Ok::<(), rustblox_core::Error>(())
 //! ```
 
+pub mod ansi;
 pub mod obj;
 pub mod raster;
 pub mod scene;
+pub mod shapes;
+pub mod texture;
 
+pub use ansi::{halfblock_size, to_halfblocks};
 pub use obj::export_obj;
 pub use raster::{render, Image, RenderOptions};
 pub use scene::{Face, Scene};
+pub use texture::Texture;
 
 use rustblox_core::Result;
 

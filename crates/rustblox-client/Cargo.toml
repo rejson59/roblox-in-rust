@@ -1,0 +1,15 @@
+[package]
+name = "rustblox-client"
+description = "RustBlox client: the interactive application — places, a live viewport and the Roblox APIs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+rustblox-api.workspace = true
+rustblox-core.workspace = true
+rustblox-rbx.workspace = true
+rustblox-render.workspace = true

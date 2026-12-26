@@ -105,6 +105,11 @@ BASE_PART_CLASSES = {
     "NegateOperation",
 }
 CFRAME_KEYS = ["X", "Y", "Z", "R00", "R01", "R02", "R10", "R11", "R12", "R20", "R21", "R22"]
+# Enum.PartType, as stored in the `shape` property.
+PART_TYPES = {0: "Ball", 1: "Block", 2: "Cylinder", 3: "Wedge", 4: "CornerWedge"}
+CYLINDER_SEGMENTS = 16
+BALL_SEGMENTS = 16
+BALL_RINGS = 8
 
 
 class Instance:
@@ -151,6 +156,23 @@ class Instance:
 
     def is_base_part(self):
         return self.class_name in BASE_PART_CLASSES
+
+    def part_type(self):
+        if self.class_name == "WedgePart":
+            return "Wedge"
+        if self.class_name == "CornerWedgePart":
+            return "CornerWedge"
+        shape = self.properties.get("shape") or self.properties.get("Shape")
+        if shape is None:
+            return "Block"
+        text = str(shape).strip()
+        if text.isdigit():
+            return PART_TYPES.get(int(text), "Block")
+        for name in PART_TYPES.values():
+            if name.lower() == text.rsplit(".", 1)[-1].lower():
+                return name
+        return "Block"""
+
 
 
 def parse_property(element):
@@ -217,7 +239,7 @@ def parse_place(path):
 SIDES = [((0, 2, 3, 1)), ((4, 5, 7, 6)), ((0, 4, 6, 2)), ((1, 3, 7, 5)), ((0, 1, 5, 4)), ((2, 6, 7, 3))]
 
 
-def box_faces(position, transform, size, colour):
+def box_faces(transform, size, colour):
     half = (size[0] / 2.0, size[1] / 2.0, size[2] / 2.0)
     local = [
         (-half[0], -half[1], -half[2]),
@@ -235,6 +257,114 @@ def box_faces(position, transform, size, colour):
         faces.append((world[side[0]], world[side[1]], world[side[2]], colour))
         faces.append((world[side[0]], world[side[2]], world[side[3]], colour))
     return faces
+
+
+def wedge_faces(transform, size, colour):
+    hx, hy, hz = size[0] / 2.0, size[1] / 2.0, size[2] / 2.0
+    bbl = (-hx, -hy, -hz)
+    bbr = (hx, -hy, -hz)
+    btl = (-hx, hy, -hz)
+    btr = (hx, hy, -hz)
+    fbl = (-hx, -hy, hz)
+    fbr = (hx, -hy, hz)
+    quads = [
+        (bbl, bbr, fbr, fbl),      # bottom
+        (bbl, bbr, btr, btl),      # vertical back
+        (fbl, fbr, btr, btl),      # slope
+    ]
+    triangles = [
+        (bbl, btl, fbl),           # left side
+        (bbr, fbr, btr),           # right side
+    ]
+    world = lambda point: transform(point)
+    faces = []
+    for a, b, c, d in quads:
+        faces.append((world(a), world(b), world(c), colour))
+        faces.append((world(a), world(c), world(d), colour))
+    for a, b, c in triangles:
+        faces.append((world(a), world(b), world(c), colour))
+    return faces
+
+
+def corner_wedge_faces(transform, size, colour):
+    hx, hy, hz = size[0] / 2.0, size[1] / 2.0, size[2] / 2.0
+    apex = (hx, hy, -hz)
+    bbl = (-hx, -hy, -hz)
+    bbr = (hx, -hy, -hz)
+    fbr = (hx, -hy, hz)
+    fbl = (-hx, -hy, hz)
+    faces = []
+    for a, b, c, d in [(bbl, bbr, fbr, fbl)]:
+        faces.append((transform(a), transform(b), transform(c), colour))
+        faces.append((transform(a), transform(c), transform(d), colour))
+    for a, b, c in [
+        (bbl, bbr, apex),
+        (bbr, fbr, apex),
+        (fbr, fbl, apex),
+        (fbl, bbl, apex),
+    ]:
+        faces.append((transform(a), transform(b), transform(c), colour))
+    return faces
+
+
+def cylinder_faces(transform, size, colour):
+    hx, hy, hz = size[0] / 2.0, size[1] / 2.0, size[2] / 2.0
+    ring = lambda angle, y: (hx * math.cos(angle), y, hz * math.sin(angle))
+    top_centre = (0.0, hy, 0.0)
+    bottom_centre = (0.0, -hy, 0.0)
+    faces = []
+    for segment in range(CYLINDER_SEGMENTS):
+        start = segment / CYLINDER_SEGMENTS * math.tau
+        end = (segment + 1) / CYLINDER_SEGMENTS * math.tau
+        bs, be = ring(start, -hy), ring(end, -hy)
+        ts, te = ring(start, hy), ring(end, hy)
+        faces.append((transform(bs), transform(be), transform(te), colour))
+        faces.append((transform(bs), transform(te), transform(ts), colour))
+        faces.append((transform(top_centre), transform(ts), transform(te), colour))
+        faces.append((transform(bottom_centre), transform(be), transform(bs), colour))
+    return faces
+
+
+def ball_faces(transform, size, colour):
+    hx, hy, hz = size[0] / 2.0, size[1] / 2.0, size[2] / 2.0
+
+    def point(ring_index, segment):
+        latitude = math.pi * ring_index / BALL_RINGS
+        longitude = math.tau * segment / BALL_SEGMENTS
+        return (
+            hx * math.sin(latitude) * math.cos(longitude),
+            hy * math.cos(latitude),
+            hz * math.sin(latitude) * math.sin(longitude),
+        )
+
+    faces = []
+    for ring_index in range(BALL_RINGS):
+        for segment in range(BALL_SEGMENTS):
+            next_segment = (segment + 1) % BALL_SEGMENTS
+            top_a = point(ring_index, segment)
+            top_b = point(ring_index, next_segment)
+            bottom_a = point(ring_index + 1, next_segment)
+            bottom_b = point(ring_index + 1, segment)
+            if ring_index == 0:
+                faces.append((transform(top_a), transform(bottom_b), transform(bottom_a), colour))
+            elif ring_index + 1 == BALL_RINGS:
+                faces.append((transform(top_a), transform(top_b), transform(bottom_b), colour))
+            else:
+                faces.append((transform(top_a), transform(top_b), transform(bottom_a), colour))
+                faces.append((transform(top_a), transform(bottom_a), transform(bottom_b), colour))
+    return faces
+
+
+def part_faces(part_type, transform, size, colour):
+    if part_type == "Wedge":
+        return wedge_faces(transform, size, colour)
+    if part_type == "CornerWedge":
+        return corner_wedge_faces(transform, size, colour)
+    if part_type == "Cylinder":
+        return cylinder_faces(transform, size, colour)
+    if part_type == "Ball":
+        return ball_faces(transform, size, colour)
+    return box_faces(transform, size, colour)
 
 
 def build_scene(tree):
@@ -256,7 +386,7 @@ def build_scene(tree):
         colour = instance.colour() or tuple(channel / 255.0 for channel in (163, 162, 165))
         stats["parts"] += 1
         position, transform = cframe
-        for face in box_faces(position, transform, size, colour):
+        for face in part_faces(instance.part_type(), transform, size, colour):
             for vertex in face[:3]:
                 for axis in range(3):
                     bounds_min[axis] = min(bounds_min[axis], vertex[axis])

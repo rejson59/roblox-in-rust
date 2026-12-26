@@ -51,6 +51,19 @@ jobs:
           ./target/release/rustblox info examples/showcase.rbxlx
           ./target/release/rustblox render examples/showcase.rbxlx --out /tmp/showcase.png --width 320 --height 180
           test -s /tmp/showcase.png
+          ./target/release/rustblox render examples/showcase.rbxlx --ansi --columns 60 > /tmp/frame.txt
+          grep -q '▀' /tmp/frame.txt
+
+      - name: Smoke test the client
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          ./target/release/rustblox-client --still --columns 80 --rows 24 > /tmp/home.txt
+          ./target/release/rustblox-client --still --place examples/showcase.rbxlx --columns 80 --rows 24 > /tmp/place.txt
+          ./target/release/rustblox-client --still --screen help > /tmp/help.txt
+          test -s /tmp/home.txt && test -s /tmp/place.txt && test -s /tmp/help.txt
+          grep -q '▀' /tmp/place.txt
+          echo "client frames: $(wc -l < /tmp/home.txt) / $(wc -l < /tmp/place.txt) lines"
+
 
   reference:
     name: reference implementation agrees

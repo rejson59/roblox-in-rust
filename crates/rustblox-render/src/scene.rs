@@ -1,20 +1,24 @@
 //! Turning an instance tree into triangles.
 //!
-//! Every `BasePart` becomes an axis-aligned box in its own local space, which is then placed
-//! in the world by the part's `CFrame`. Real Roblox meshes (`MeshPart`, `UnionOperation`,
-//! `SpecialMesh`) are approximated by that box — the geometry is not in the place file for
-//! unions and is stored as a separate mesh asset for `MeshPart`s, so a box keeps the scene
-//! readable instead of empty. Wedges are boxes too; that is called out in the README.
+//! Every `BasePart` is tessellated in its own local space and then placed in the world by its
+//! `CFrame`; the shapes themselves live in [`crate::shapes`]. Real Roblox meshes (`MeshPart`,
+//! `UnionOperation`, `SpecialMesh`) are still approximated by a box — their geometry lives in a
+//! separate mesh asset and not in the place file, so a box keeps the scene readable instead of
+//! empty. Everything else Studio would draw, it draws.
 
-use rustblox_core::{Aabb, CFrame, Color3, Instance, Vector3};
+use crate::shapes;
+use rustblox_core::{Aabb, Color3, Instance, Vector3};
 
 /// One triangle of the scene, in world space.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Face {
     /// The three corners, in world space.
     pub vertices: [Vector3; 3],
-    /// The (already shaded-later) albedo of the triangle.
+    /// The albedo of the triangle, before shading and before any texture is multiplied in.
     pub color: Color3,
+    /// Texture coordinates of the three corners, in tiles. Only sampled when the renderer is
+    /// given a [`Texture`](crate::Texture).
+    pub uv: [[f32; 2]; 3],
 }
 
 /// A flattened, renderable view of a place.
@@ -30,6 +34,10 @@ pub struct Scene {
     pub hidden_count: usize,
     /// How many `BasePart`s had no `CFrame`/`size` and were skipped.
     pub skipped_count: usize,
+    /// How many parts of each shape ended up in the scene, keyed by `Enum.PartType` name.
+    pub shape_counts: Vec<(&'static str, usize)>,
+    /// How many studs one texture tile spans (Roblox's `StudsPerTileU`/`StudsPerTileV`).
+    pub studs_per_tile: f32,
 }
 
 /// Fallback colour for parts without a `Color`/`BrickColor` (Studio's medium stone grey).
@@ -43,14 +51,32 @@ impl Default for Scene {
             part_count: 0,
             hidden_count: 0,
             skipped_count: 0,
+            shape_counts: Vec::new(),
+            studs_per_tile: DEFAULT_STUDS_PER_TILE,
         }
     }
 }
 
+/// One texture tile covers one stud, which is Roblox's default for a `Texture`.
+pub const DEFAULT_STUDS_PER_TILE: f32 = 1.0;
+
 impl Scene {
     /// Builds a scene from an instance tree. The root itself may be a part (model files).
     pub fn from_instance(root: &Instance) -> Scene {
-        let mut scene = Scene { bounds: Aabb::empty(), ..Scene::default() };
+        Scene::from_instance_with(root, DEFAULT_STUDS_PER_TILE)
+    }
+
+    /// Builds a scene, choosing how many studs one texture tile spans.
+    pub fn from_instance_with(root: &Instance, studs_per_tile: f32) -> Scene {
+        let mut scene = Scene {
+            bounds: Aabb::empty(),
+            studs_per_tile: if studs_per_tile > 0.0 {
+                studs_per_tile
+            } else {
+                DEFAULT_STUDS_PER_TILE
+            },
+            ..Scene::default()
+        };
         scene.add_instance(root);
         for descendant in root.descendants() {
             scene.add_instance(descendant);
@@ -94,7 +120,12 @@ impl Scene {
         };
 
         self.part_count += 1;
-        for face in box_faces(cframe, size, color) {
+        let shape = instance.part_type();
+        match self.shape_counts.iter_mut().find(|entry| entry.0 == shape.name()) {
+            Some(entry) => entry.1 += 1,
+            None => self.shape_counts.push((shape.name(), 1)),
+        }
+        for face in shapes::part_faces(shape, cframe, size, color, self.studs_per_tile) {
             for vertex in &face.vertices {
                 self.bounds.expand_point(*vertex);
             }
@@ -114,43 +145,15 @@ impl Scene {
 }
 
 /// The twelve triangles of an axis-aligned box, placed by `cframe`.
-pub fn box_faces(cframe: CFrame, size: Vector3, color: Color3) -> Vec<Face> {
-    let half = size.abs() * 0.5;
-    // Local-space corners, in the order used by `Aabb::corners`.
-    let local = [
-        Vector3::new(-half.x, -half.y, -half.z),
-        Vector3::new(half.x, -half.y, -half.z),
-        Vector3::new(-half.x, half.y, -half.z),
-        Vector3::new(half.x, half.y, -half.z),
-        Vector3::new(-half.x, -half.y, half.z),
-        Vector3::new(half.x, -half.y, half.z),
-        Vector3::new(-half.x, half.y, half.z),
-        Vector3::new(half.x, half.y, half.z),
-    ];
-    let world: Vec<Vector3> = local.iter().map(|point| cframe.transform_point(*point)).collect();
-
-    // Two triangles per side: -Z, +Z, -X, +X, -Y, +Y.
-    const SIDES: [[usize; 4]; 6] = [
-        [0, 2, 3, 1],
-        [4, 5, 7, 6],
-        [0, 4, 6, 2],
-        [1, 3, 7, 5],
-        [0, 1, 5, 4],
-        [2, 6, 7, 3],
-    ];
-
-    let mut faces = Vec::with_capacity(12);
-    for side in SIDES {
-        faces.push(Face {
-            vertices: [world[side[0]], world[side[1]], world[side[2]]],
-            color,
-        });
-        faces.push(Face {
-            vertices: [world[side[0]], world[side[2]], world[side[3]]],
-            color,
-        });
-    }
-    faces
+///
+/// Texture coordinates come out at one tile per stud; use
+/// [`shapes::block_faces`](crate::shapes::block_faces) to choose a tile size.
+pub fn box_faces(
+    cframe: rustblox_core::CFrame,
+    size: Vector3,
+    color: Color3,
+) -> Vec<Face> {
+    shapes::block_faces(cframe, size, color, DEFAULT_STUDS_PER_TILE)
 }
 
 #[cfg(test)]
@@ -198,6 +201,36 @@ mod tests {
         assert_eq!(scene.hidden_count, 1);
         assert_eq!(scene.skipped_count, 1);
         assert!(scene.is_empty());
+    }
+
+    #[test]
+    fn shapes_come_out_of_the_shape_property() {
+        let wedge = Instance::new("Part", "Ramp")
+            .with_property("CFrame", CFrame::identity())
+            .with_property("size", Vector3::splat(4.0))
+            .with_property("shape", rustblox_core::Value::Enum("3".into()));
+        let ball = Instance::new("Part", "Ball")
+            .with_property("CFrame", CFrame::identity())
+            .with_property("shape", rustblox_core::Value::Enum("0".into()));
+        let implied = Instance::new("WedgePart", "Implied")
+            .with_property("CFrame", CFrame::identity())
+            .with_property("size", Vector3::splat(4.0));
+        let tree = Instance::with_class("Workspace")
+            .with_child(wedge)
+            .with_child(ball)
+            .with_child(implied);
+        let scene = Scene::from_instance(&tree);
+        assert_eq!(scene.part_count, 3);
+        let ball = shapes::ball_faces(CFrame::identity(), Vector3::splat(4.0), Color3::grey(1.0), 1.0).len();
+        assert_eq!(scene.triangle_count(), 8 + ball + 8);
+        assert_eq!(
+            scene.shape_counts,
+            vec![("Wedge", 2), ("Ball", 1)]
+        );
+        assert_eq!(
+            rustblox_core::PartType::from_name("Wedge"),
+            Some(rustblox_core::PartType::Wedge)
+        );
     }
 
     #[test]

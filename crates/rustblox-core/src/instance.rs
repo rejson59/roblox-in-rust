@@ -12,6 +12,7 @@
 
 use crate::cframe::CFrame;
 use crate::color::{BrickColor, Color3};
+use crate::part_type::PartType;
 use crate::value::Value;
 use crate::vector::Vector3;
 use std::collections::BTreeMap;
@@ -216,6 +217,22 @@ impl Instance {
     /// The size of a part, when it has one.
     pub fn size(&self) -> Option<Vector3> {
         self.property_any(&["size", "Size"]).and_then(Value::as_vector3)
+    }
+
+    /// The shape of a part.
+    ///
+    /// `WedgePart` and `CornerWedgePart` imply their shape even when `shape` is missing, which
+    /// is how Studio itself behaves; everything else falls back to [`PartType::Block`].
+    pub fn part_type(&self) -> PartType {
+        if self.class_name == "WedgePart" {
+            return PartType::Wedge;
+        }
+        if self.class_name == "CornerWedgePart" {
+            return PartType::CornerWedge;
+        }
+        self.property_any(&["shape", "Shape"])
+            .and_then(PartType::from_value_of)
+            .unwrap_or_default()
     }
 
     /// The colour of a part: `Color`/`Color3uint8` if present, otherwise its `BrickColor`.
