@@ -1,0 +1,13 @@
+[package]
+name = "rustblox-rbx"
+description = "Readers and writers for Roblox place and model files (.rbxlx, .rbxmx, .rbxl, .rbxm)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+rustblox-core.workspace = true
+rustblox-codec.workspace = true

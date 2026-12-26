@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox version="4">
+  <Item class="Workspace" referent="RBX0">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="FilteringEnabled">true</bool>
+    </Properties>
+    <Item class="Part" referent="RBX1">
+      <Properties>
+        <string name="Name">Ground</string>
+        <CoordinateFrame name="CFrame">
+          <X>0</X><Y>-2</Y><Z>0</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>110</X><Y>4</Y><Z>110</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4285034616</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX2">
+      <Properties>
+        <string name="Name">SpawnLocation</string>
+        <CoordinateFrame name="CFrame">
+          <X>0</X><Y>0.5</Y><Z>0</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>10</X><Y>1</Y><Z>10</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4278233690</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX3">
+      <Properties>
+        <string name="Name">Step1</string>
+        <CoordinateFrame name="CFrame">
+          <X>-26</X><Y>1.5</Y><Z>16</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>12</X><Y>3</Y><Z>5</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4291045404</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX4">
+      <Properties>
+        <string name="Name">Step2</string>
+        <CoordinateFrame name="CFrame">
+          <X>-26</X><Y>4.5</Y><Z>11</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>12</X><Y>3</Y><Z>5</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4294298928</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX5">
+      <Properties>
+        <string name="Name">Step3</string>
+        <CoordinateFrame name="CFrame">
+          <X>-26</X><Y>7.5</Y><Z>6</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>12</X><Y>3</Y><Z>5</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4291045404</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX6">
+      <Properties>
+        <string name="Name">Step4</string>
+        <CoordinateFrame name="CFrame">
+          <X>-26</X><Y>10.5</Y><Z>1</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>12</X><Y>3</Y><Z>5</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4294298928</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX7">
+      <Properties>
+        <string name="Name">Platform</string>
+        <CoordinateFrame name="CFrame">
+          <X>-26</X><Y>11.25</Y><Z>-4</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>18</X><Y>1.5</Y><Z>18</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4288914085</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX8">
+      <Properties>
+        <string name="Name">TowerBase</string>
+        <CoordinateFrame name="CFrame">
+          <X>-26</X><Y>16.5</Y><Z>-4</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>8</X><Y>9</Y><Z>8</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4285087784</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX9">
+      <Properties>
+        <string name="Name">TowerMid</string>
+        <CoordinateFrame name="CFrame">
+          <X>-26</X><Y>22.5</Y><Z>-4</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>6</X><Y>6</Y><Z>6</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4279069100</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX10">
+      <Properties>
+        <string name="Name">TowerTop</string>
+        <CoordinateFrame name="CFrame">
+          <X>-26</X><Y>27.5</Y><Z>-4</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>4</X><Y>4</Y><Z>4</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4294298928</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX11">
+      <Properties>
+        <string name="Name">Ramp</string>
+        <CoordinateFrame name="CFrame">
+          <X>20</X><Y>3</Y><Z>12</Z>
+          <R00>0.93358043</R00><R01>-0.35836795</R01><R02>0</R02>
+          <R10>0.35836795</R10><R11>0.93358043</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>26</X><Y>1</Y><Z>9</Z></Vector3>
+        <BrickColor name="BrickColor">21</BrickColor><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX12">
+      <Properties>
+        <string name="Name">ArchLeft</string>
+        <CoordinateFrame name="CFrame">
+          <X>14</X><Y>7</Y><Z>-22</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>4</X><Y>14</Y><Z>4</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4282144320</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX13">
+      <Properties>
+        <string name="Name">ArchRight</string>
+        <CoordinateFrame name="CFrame">
+          <X>30</X><Y>7</Y><Z>-22</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>4</X><Y>14</Y><Z>4</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4282144320</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX14">
+      <Properties>
+        <string name="Name">ArchBeam</string>
+        <CoordinateFrame name="CFrame">
+          <X>22</X><Y>15.5</Y><Z>-22</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0</R20><R21>0</R21><R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>20</X><Y>3</Y><Z>4</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4282144320</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX15">
+      <Properties>
+        <string name="Name">Crate1</string>
+        <CoordinateFrame name="CFrame">
+          <X>4</X><Y>3</Y><Z>-34</Z>
+          <R00>0.92718385</R00><R01>0</R01><R02>0.37460659</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>-0.37460659</R20><R21>0</R21><R22>0.92718385</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>6</X><Y>6</Y><Z>6</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4292445505</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX16">
+      <Properties>
+        <string name="Name">Crate2</string>
+        <CoordinateFrame name="CFrame">
+          <X>11</X><Y>2</Y><Z>-29</Z>
+          <R00>0.78801075</R00><R01>0</R01><R02>-0.61566148</R02>
+          <R10>0</R10><R11>1</R11><R12>0</R12>
+          <R20>0.61566148</R20><R21>0</R21><R22>0.78801075</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>4</X><Y>4</Y><Z>4</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4292445505</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Part" referent="RBX17">
+      <Properties>
+        <string name="Name">Crate3</string>
+        <CoordinateFrame name="CFrame">
+          <X>4</X><Y>8</Y><Z>-34</Z>
+          <R00>1</R00><R01>0</R01><R02>0</R02>
+          <R10>0</R10><R11>0.9781476</R11><R12>-0.20791169</R12>
+          <R20>0</R20><R21>0.20791169</R21><R22>0.9781476</R22>
+        </CoordinateFrame>
+        <Vector3 name="size"><X>4</X><Y>4</Y><Z>4</Z></Vector3>
+        <Color3uint8 name="Color3uint8">4285438410</Color3uint8><bool name="Anchored">true</bool>
+      </Properties>
+    </Item>
+
+    <Item class="Script" referent="RBX90">
+      <Properties>
+        <string name="Name">ShowcaseInfo</string>
+        <ProtectedString name="Source">-- examples/showcase.rbxlx: the little scene used by the RustBlox README.
+-- Stairs, a platform with a tower, a tilted ramp, an arch and three crates.
+print("RustBlox showcase ready")</ProtectedString>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="Lighting" referent="RBX91">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <float name="Brightness">2</float>
+    </Properties>
+  </Item>
+</roblox>

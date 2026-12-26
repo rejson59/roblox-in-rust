@@ -1,0 +1,13 @@
+[package]
+name = "rustblox-render"
+description = "Software renderer for Roblox place trees: triangles, z-buffer, PNG and OBJ output"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+rustblox-core.workspace = true
+rustblox-codec.workspace = true
